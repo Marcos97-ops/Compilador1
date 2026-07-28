@@ -1,0 +1,9 @@
+# Artefatos gerados pelo PLY
+parser.out
+parsetab.py
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/

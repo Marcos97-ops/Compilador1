@@ -17,15 +17,22 @@ class NaryTreeNode:
         for child in self.children:
             child.display(level + 1)
 
-# Variável global para armazenar a raiz da AST
-ast_root = None
-
 # Regras de gramática
 def p_program(p):
-    'program : statement'
-    global ast_root
-    ast_root = NaryTreeNode("program")
-    ast_root.add_child(p[1])
+    'program : statement_list'
+    program_node = NaryTreeNode("program")
+    for statement in p[1]:
+        program_node.add_child(statement)
+    p[0] = program_node
+
+# Acumula os statements numa lista Python; a montagem da AST fica em p_program
+def p_statement_list_multiple(p):
+    'statement_list : statement_list statement'
+    p[0] = p[1] + [p[2]]
+
+def p_statement_list_single(p):
+    'statement_list : statement'
+    p[0] = [p[1]]
 
 def p_statement_print(p):
     'statement : PRINT LPAREN STRING RPAREN'
@@ -34,11 +41,10 @@ def p_statement_print(p):
     p[0] = print_node
 
 def p_error(p):
-    print("Erro de sintaxe!")
     if p:
-        print(f"Erro na posição: {p}")
+        print(f"Erro de sintaxe: token inesperado {p.type} ('{p.value}') na linha {p.lineno}")
     else:
-        print("Erro no final da entrada.")
+        print("Erro de sintaxe: fim inesperado da entrada.")
 
 # Construção do parser
 parser = yacc.yacc()
