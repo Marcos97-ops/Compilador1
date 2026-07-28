@@ -17,6 +17,14 @@ class NaryTreeNode:
         for child in self.children:
             child.display(level + 1)
 
+# Precedência de operadores: TIMES/DIVIDE amarram mais forte que PLUS/MINUS, e
+# UMINUS (menos unário) amarra mais forte que todos os binários.
+precedence = (
+    ('left', 'PLUS', 'MINUS'),
+    ('left', 'TIMES', 'DIVIDE'),
+    ('right', 'UMINUS'),
+)
+
 # Regras de gramática
 def p_program(p):
     'program : statement_list'
@@ -34,11 +42,49 @@ def p_statement_list_single(p):
     'statement_list : statement'
     p[0] = [p[1]]
 
+def p_statement_assignment(p):
+    'statement : NAME ASSIGN expression'
+    assign_node = NaryTreeNode("assignment", p[1])
+    assign_node.add_child(p[3])
+    p[0] = assign_node
+
 def p_statement_print(p):
-    'statement : PRINT LPAREN STRING RPAREN'
+    'statement : PRINT LPAREN expression RPAREN'
     print_node = NaryTreeNode("print_statement")
-    print_node.add_child(NaryTreeNode("string", p[3]))
+    print_node.add_child(p[3])
     p[0] = print_node
+
+def p_expression_binop(p):
+    '''expression : expression PLUS expression
+                   | expression MINUS expression
+                   | expression TIMES expression
+                   | expression DIVIDE expression'''
+    node = NaryTreeNode("binop", p[2])
+    node.add_child(p[1])
+    node.add_child(p[3])
+    p[0] = node
+
+def p_expression_uminus(p):
+    'expression : MINUS expression %prec UMINUS'
+    node = NaryTreeNode("unaryop", "-")
+    node.add_child(p[2])
+    p[0] = node
+
+def p_expression_group(p):
+    'expression : LPAREN expression RPAREN'
+    p[0] = p[2]
+
+def p_expression_number(p):
+    'expression : NUMBER'
+    p[0] = NaryTreeNode("number", p[1])
+
+def p_expression_string(p):
+    'expression : STRING'
+    p[0] = NaryTreeNode("string", p[1])
+
+def p_expression_name(p):
+    'expression : NAME'
+    p[0] = NaryTreeNode("identifier", p[1])
 
 def p_error(p):
     if p:
